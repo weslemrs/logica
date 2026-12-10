@@ -223,7 +223,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .pop-in { display: inline-block; animation: pop .35s cubic-bezier(.2,0,0,1); font-size: clamp(56px, 18vw, 84px); font-weight: 200; }
 .good { color: var(--green) !important; }
 .badc { color: var(--red) !important; }
-.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 340px; }
-.pad { aspect-ratio: 1; border-radius: 28px; background: var(--c); opacity: .28; transition: opacity .12s, transform .12s, box-shadow .12s; }
+.pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 340px; }
+.pad { aspect-ratio: 1; border-radius: 22px; background: var(--c); opacity: .28; transition: opacity .12s, transform .12s, box-shadow .12s; }
 .pad.lit { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 25%, transparent), 0 10px 30px color-mix(in srgb, var(--c) 45%, transparent); }
 .pad:active { opacity: .8; }

@@ -4,8 +4,9 @@ import Icon from '../icons.jsx';
 
 // Sequência adaptativa: acertou => +1 item; errou => repete o tamanho; errou de novo => −1.
 export const MEM_COLORS = [
-  { name: 'Vermelho', css: '#FF3B30' }, { name: 'Azul', css: '#0A84FF' },
-  { name: 'Verde', css: '#30D158' }, { name: 'Amarelo', css: '#FFCC00' },
+  { name: 'Vermelho', css: '#FF3B30' }, { name: 'Laranja', css: '#FF9500' }, { name: 'Amarelo', css: '#FFD60A' },
+  { name: 'Verde', css: '#30D158' }, { name: 'Ciano', css: '#64D2FF' }, { name: 'Azul', css: '#0A6CFF' },
+  { name: 'Roxo', css: '#BF5AF2' }, { name: 'Rosa', css: '#FF2D92' }, { name: 'Marrom', css: '#A2845E' },
 ];
 const START = 3, MIN = 2;
 const ON = 650, OFF = 250;
@@ -103,7 +104,7 @@ export default function MemoryGame({ state, cfg, onFinish }) {
     const onKey = (e) => {
       if (variant === 'num' && /^[0-9]$/.test(e.key)) tapNum(Number(e.key));
       else if (variant === 'num' && e.key === 'Backspace') tapNum('del');
-      else if (variant === 'color' && '1234'.includes(e.key) && e.key) tapColor(Number(e.key) - 1);
+      else if (variant === 'color' && /^[1-9]$/.test(e.key)) tapColor(Number(e.key) - 1);
       else if (e.key === 'Escape') finish();
     };
     window.addEventListener('keydown', onKey);
