@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { PILLARS, ORDER, generate } from '../gen/index.js';
+import { STAGES, STEP_UP } from '../gen/evo.js';
 import { FREE_COUNT } from '../store.js';
 import { mixSeed } from '../rng.js';
 import { feedback } from '../feedback.js';
@@ -22,7 +23,12 @@ function matches(q, input) {
 export default function Session({ state, cfg, onFinish }) {
   const { settings } = state;
   const timed = cfg.duration > 0;
-  const total = cfg.mode === 'review' ? cfg.items.length : timed ? Infinity : FREE_COUNT;
+  const evo = cfg.mode === 'evo';
+  const total = cfg.mode === 'review' ? cfg.items.length : timed || evo ? Infinity : FREE_COUNT;
+  // Evolução: fase atual (1..N), acertos seguidos e fase máxima
+  const stage = useRef(1), streak = useRef(0), maxStage = useRef(1);
+  const [evoUi, setEvoUi] = useState({ stage: 1, streak: 0, toast: null });
+  const pendingUi = useRef(null);
 
   const delta = useRef({});
   const diff = useCallback((p, l) => {
@@ -34,6 +40,7 @@ export default function Session({ state, cfg, onFinish }) {
 
   const makeQ = useCallback((i) => {
     if (cfg.mode === 'review') { const r = cfg.items[i].ref; return generate(r.p, r.l, r.d, r.s); }
+    if (cfg.mode === 'evo') return generate('evo', stage.current, 1, mixSeed(cfg.seed, i));
     const p = cfg.mode === 'daily' ? ORDER[i % ORDER.length] : cfg.p;
     const l = cfg.mode === 'daily' ? state.pillars[p].level : cfg.level;
     return generate(p, l, diff(p, l), mixSeed(cfg.seed, i));
@@ -62,7 +69,7 @@ export default function Session({ state, cfg, onFinish }) {
     if (done.current) return;
     done.current = true;
     if (answers.current.length) feedback('finish', { ...settings, haptics: false });
-    onFinish({ mode: cfg.mode, p: cfg.p, level: cfg.level, duration: cfg.duration, cfg, answers: answers.current, timeUp: timeUpRef.current, elapsed: performance.now() - t0.current });
+    onFinish({ mode: cfg.mode, p: cfg.p, level: cfg.level, duration: cfg.duration, cfg, answers: answers.current, timeUp: timeUpRef.current, evo: evo ? { max: maxStage.current, final: stage.current } : null, elapsed: performance.now() - t0.current });
   }, [cfg, onFinish, settings]);
 
   // relógio
@@ -73,7 +80,7 @@ export default function Session({ state, cfg, onFinish }) {
     return () => cancelAnimationFrame(raf);
   }, []);
   // relógio por questão: pausa durante a memorização e enquanto mostra o acerto
-  const frozen = memShow || status === 'ok';
+  const frozen = memShow || status === 'ok' || (evo && status === 'bad' && !timeUp);
   const remaining = timed ? (frozen ? cfg.duration * 1000 : Math.max(0, cfg.duration * 1000 - (now - qTimer.current))) : 0;
 
   // fase de memorização
@@ -89,6 +96,7 @@ export default function Session({ state, cfg, onFinish }) {
     const i = idxRef.current + 1;
     if (i >= total) { finish(); return; }
     idxRef.current = i;
+    if (pendingUi.current) { setEvoUi(pendingUi.current); pendingUi.current = null; }
     setIdx(i);
     setQ(makeQ(i));
     setInput(''); setStatus(null); setPicked(null); setGone([]);
@@ -116,12 +124,22 @@ export default function Session({ state, cfg, onFinish }) {
   };
 
   const record = (ok, given) => {
-    if (timed && !ok) { miss(given); return; }
-    if (timed && mistake.current) { ok = false; given = mistake.current; } // acertou depois de errar: vai para revisão
+    if (timed && !ok && !evo) { miss(given); return; }
+    if (evo) {
+      const before = stage.current;
+      if (ok) { streak.current += 1; if (streak.current >= STEP_UP) { streak.current = 0; stage.current = Math.min(STAGES.length, stage.current + 1); } }
+      else { streak.current = 0; stage.current = Math.max(1, stage.current - 1); }
+      maxStage.current = Math.max(maxStage.current, stage.current);
+      const changed = stage.current !== before;
+      const ui = { stage: stage.current, streak: streak.current, toast: changed ? (stage.current > before ? 'up' : 'down') : null };
+      if (ok) setEvoUi((u) => ({ ...u, streak: changed ? STEP_UP : ui.streak })); // pontinhos na hora do acerto
+      pendingUi.current = ui;
+    }
+    if (timed && !evo && mistake.current) { ok = false; given = mistake.current; } // acertou depois de errar: vai para revisão
     answers.current.push({ ref: q.ref, ok, given, ms: Math.round(performance.now() - qStart.current) });
     const k = `${q.ref.p}-${q.ref.l}`;
     delta.current[k] = (delta.current[k] || 0) + (ok ? 4 : -1);
-    const solved = ok || timed;
+    const solved = ok || (timed && !evo);
     if (solved) setCorrect((c) => c + 1);
     feedback(solved ? 'success' : 'error', settings);
     setStatus(solved ? 'ok' : 'bad');
@@ -191,12 +209,18 @@ export default function Session({ state, cfg, onFinish }) {
         </div>
         {timed ? <TimerRing fraction={remaining / (cfg.duration * 1000)} label={ringLabel} />
           : <span className="small tnum" style={{ fontWeight: 600 }}>{Math.min(idx + 1, total)} / {total}</span>}
-        <span className="small muted right tnum" style={{ fontWeight: 600 }}>{cfg.mode === 'daily' ? (P.short || P.name.split(' ')[0]) : `Nível ${q.ref.l}`}</span>
+        <span className="small muted right tnum" style={{ fontWeight: 600 }}>{cfg.mode === 'daily' ? (P.short || P.name.split(' ')[0]) : evo ? `Fase ${evoUi.stage}/${STAGES.length}` : `Nível ${q.ref.l}`}</span>
       </header>
 
       <main className="ex-main" key={idx}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', animation: 'fadeUp .3s cubic-bezier(.2,0,0,1)' }}>
-          <span className="ex-label">{P.name}</span>
+          {evo ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              <span className="ex-label">{STAGES[evoUi.stage - 1].title} · {STAGES[evoUi.stage - 1].sub}</span>
+              <div className="evo-dots">{Array.from({ length: STEP_UP }, (_, i) => <i key={i} className={i < evoUi.streak ? 'on' : ''} />)}</div>
+              {evoUi.toast && <span key={idx} className={'evo-toast ' + evoUi.toast}>{evoUi.toast === 'up' ? `Subiu para a fase ${evoUi.stage}` : `Voltou para a fase ${evoUi.stage}`}</span>}
+            </div>
+          ) : <span className="ex-label">{P.name}</span>}
           {prompt}
           {q.ask && <span className="ask">{memShow ? 'Memorize…' : q.ask}</span>}
         </div>
@@ -237,7 +261,7 @@ export default function Session({ state, cfg, onFinish }) {
           </div>
         </section>
       )}
-      {isChoice && <div className="ex-foot">{timed ? `${correct} ${correct === 1 ? 'acerto' : 'acertos'} seguidos` : `Questão ${Math.min(idx + 1, total)} de ${total}`}</div>}
+      {isChoice && <div className="ex-foot">{evo ? `${STEP_UP} acertos seguidos sobem de fase · 1 erro desce` : timed ? `${correct} ${correct === 1 ? 'acerto' : 'acertos'} seguidos` : `Questão ${Math.min(idx + 1, total)} de ${total}`}</div>}
     </div>
   );
 }

@@ -7,13 +7,14 @@
 ## Destaques técnicos
 - **React 19 + Vite**, sem framework de UI: CSS próprio com tema claro/escuro (preto OLED) inspirado no visual da Apple.
 - **Questões geradas proceduralmente** no aparelho: cada modelo gera a resposta primeiro e monta a pergunta a partir dela, com RNG com *seed* (o desafio do dia usa a data como seed; erros são salvos como modelo + seed e reconstruídos na revisão).
-- **20 níveis** em 4 módulos, com dificuldade ajustada por parâmetros conforme o desempenho.
+- **20 níveis** em 4 módulos + modo Evolução adaptativo, com dificuldade ajustada por parâmetros conforme o desempenho.
 - **PWA offline** com service worker próprio.
 - **Sincronização entre aparelhos** com Supabase (Auth + Postgres com Row Level Security) e *merge* sem perda de dados entre dispositivos.
 - **Deploy contínuo** no GitHub Pages via GitHub Actions.
 
 ## O que tem
-- **4 módulos, 5 níveis cada** (100 pontos liberam o próximo nível; acerto +4, erro −1). Dentro do nível a dificuldade sobe sozinha conforme os pontos.
+- **Modo Evolução**: 17 fases em sequência (soma/subtração de 1 a 4 algarismos → vezes/dividir → 1º grau → 2º grau → integrais). 3 acertos seguidos sobem uma fase, 1 erro desce uma.
+- **4 módulos, 5 níveis cada**, todos liberados. Dentro do nível a dificuldade sobe sozinha conforme os pontos (acerto +4, erro −1).
   - Cálculo Rápido: soma/subtração → multiplicação/divisão → 1º grau → 2º grau → integrais
   - Matemática do Dia a Dia: porcentagem → descontos → compra e venda → juros → investimentos/parcelado
   - Trigonometria: valores notáveis → graus/radianos → círculo → triângulo retângulo → lei dos cossenos

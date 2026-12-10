@@ -49,6 +49,15 @@ export default function Home({ state, go, openSheet }) {
         </button>
       </section>
 
+      <section className="card acc-blue row press" role="button" onClick={() => openSheet({ mode: 'evo' })} style={{ cursor: 'pointer' }}>
+        <div className="icon-dot"><Icon name="up" /></div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 600, fontSize: 17 }}>Evolução</div>
+          <div className="small muted">Da soma às integrais, sem trocar de modo{state.evoBest ? ` · recorde: fase ${state.evoBest}` : ''}</div>
+        </div>
+        <Icon name="play" size={18} fill style={{ color: 'var(--blue)' }} />
+      </section>
+
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 className="h3">Módulos</h2>
         <div className="grid2">

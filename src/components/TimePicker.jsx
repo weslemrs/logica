@@ -2,7 +2,7 @@ import { QTIME_MIN, QTIME_MAX, fmtTime, FREE_COUNT } from '../store.js';
 import Icon from '../icons.jsx';
 
 // Barra deslizante (1 s a 2 min por questão) + botão "Tempo livre"
-export default function TimePicker({ settings, setSettings }) {
+export default function TimePicker({ settings, setSettings, mode }) {
   const { qtime = 10, free } = settings;
   const pct = ((qtime - QTIME_MIN) / (QTIME_MAX - QTIME_MIN)) * 100;
   return (
@@ -21,7 +21,9 @@ export default function TimePicker({ settings, setSettings }) {
         <Icon name="timer" size={18} />Tempo livre
       </button>
       <div className="small muted">
-        {free ? `Sem relógio: ${FREE_COUNT} questões, no seu ritmo.` : 'Acertou, o tempo renova. Errou, tente de novo enquanto houver tempo. Se o tempo acabar, o treino termina.'}
+        {mode === 'evo'
+          ? (free ? 'Sem relógio: vá até onde conseguir e toque em ✕ para encerrar.' : 'Acertou, o tempo renova. Se o tempo acabar, o treino termina.')
+          : free ? `Sem relógio: ${FREE_COUNT} questões, no seu ritmo.` : 'Acertou, o tempo renova. Errou, tente de novo enquanto houver tempo. Se o tempo acabar, o treino termina.'}
       </div>
     </div>
   );

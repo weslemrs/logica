@@ -10,20 +10,28 @@ export default function LevelMap({ state, p, back, openSheet }) {
         <button className="round-btn press" onClick={back} aria-label="Voltar"><Icon name="back" size={18} /></button>
         <div>
           <h1 className="h2">{P.name}</h1>
-          <div className="small muted">Trilha de níveis · 100 pontos liberam o próximo</div>
+          <div className="small muted">Todos os níveis liberados · escolha qualquer um</div>
         </div>
       </header>
+      {p === 'calc' && (<section key="evo" className="card acc-blue row press" role="button" onClick={() => openSheet({ mode: 'evo' })} style={{ cursor: 'pointer' }}>
+        <div className="icon-dot"><Icon name="up" /></div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: 600, fontSize: 17 }}>Evolução</div>
+          <div className="small muted">Da soma às integrais, sem trocar de modo{state.evoBest ? ` · recorde: fase ${state.evoBest}` : ''}</div>
+        </div>
+        <Icon name="play" size={18} fill style={{ color: 'var(--blue)' }} />
+      </section>)}
       <div className="path">
         {P.levels.map((lv, i) => {
           const n = i + 1;
-          const st = n < pill.level ? 'done' : n === pill.level ? 'cur' : 'locked';
           const pr = pill.progress[n] || 0;
-          const label = st === 'done' ? 'Concluído · toque para revisar' : st === 'cur' ? `Em andamento · ${pr}%` : 'Bloqueado';
+          const st = pr >= 100 ? 'done' : n === pill.level ? 'cur' : 'open';
+          const label = st === 'done' ? 'Concluído · 100%' : pr > 0 ? `Em andamento · ${pr}%` : 'Livre · toque para treinar';
           return (
-            <button key={n} className={'node press ' + st} disabled={st === 'locked'}
+            <button key={n} className={'node press ' + st}
               onClick={() => openSheet({ mode: 'level', p, level: n })}>
               <div className="dot">
-                {st === 'done' ? <Icon name="check" size={22} stroke={2.4} /> : st === 'cur' ? <Icon name="play" size={20} fill /> : <Icon name="lock" size={18} />}
+                {st === 'done' ? <Icon name="check" size={22} stroke={2.4} /> : <Icon name="play" size={st === 'cur' ? 20 : 16} fill />}
               </div>
               <div className="card">
                 <div className="between">
@@ -33,7 +41,7 @@ export default function LevelMap({ state, p, back, openSheet }) {
                   </div>
                   <span className="small muted tnum">Nível {n}</span>
                 </div>
-                {st === 'cur' && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${pr}%` }} /></div>}
+                {st !== 'done' && pr > 0 && <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${pr}%` }} /></div>}
               </div>
             </button>
           );

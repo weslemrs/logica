@@ -37,7 +37,7 @@ export function ErrorList({ list }) {
               const q = generate(e.ref.p, e.ref.l, e.ref.d, e.ref.s);
               return (
                 <div key={i} className={'err-item ' + accOf(e.ref.p)}>
-                  <span className="tag">{PILLARS[e.ref.p].name} · Nível {e.ref.l}</span>
+                  <span className="tag">{PILLARS[e.ref.p].name} · {e.ref.p === 'evo' ? 'Fase' : 'Nível'} {e.ref.l}</span>
                   <div className="err-q tnum">{q.kind === 'memory' ? `Memória: ${q.prompt}` : q.prompt}{q.ask && q.ask !== '= ?' && q.kind !== 'memory' ? `   (${q.ask})` : ''}</div>
                   <div className="small">
                     <span style={{ color: 'var(--red)' }}>Você: {e.given === '⏱' ? 'tempo esgotado' : e.given}</span>

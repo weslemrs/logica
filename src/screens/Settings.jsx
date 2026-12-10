@@ -91,7 +91,7 @@ export default function Settings({ state, setSettings, reset, user, sync, doSync
             {confirm ? 'Toque de novo para apagar tudo' : 'Zerar progresso'}
           </button>
         </div>
-        <p className="small muted" style={{ margin: '8px 4px 0' }}>{user ? 'Zerar apaga também o progresso da nuvem.' : 'Sem conta, o progresso fica salvo só neste aparelho.'} Lógica v1.2</p>
+        <p className="small muted" style={{ margin: '8px 4px 0' }}>{user ? 'Zerar apaga também o progresso da nuvem.' : 'Sem conta, o progresso fica salvo só neste aparelho.'} Lógica v1.3</p>
       </section>
     </main>
   );

@@ -2,6 +2,7 @@ import calc from './calc.js';
 import trig from './trig.js';
 import daily from './daily.js';
 import logic from './logic.js';
+import evo from './evo.js';
 import { makeRng } from '../rng.js';
 
 export const PILLARS = {
@@ -9,6 +10,7 @@ export const PILLARS = {
   daily: { ...daily, name: 'Matemática do Dia a Dia', short: 'Dia a Dia', icon: 'bag', color: 'green' },
   trig: { ...trig, name: 'Trigonometria', icon: 'triangle', color: 'orange' },
   logic: { ...logic, name: 'Lógica e Memória', icon: 'puzzle', color: 'purple' },
+  evo: { ...evo, name: 'Evolução', icon: 'up', color: 'blue' },
 };
 export const ORDER = ['calc', 'daily', 'trig', 'logic'];
 

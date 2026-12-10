@@ -52,6 +52,7 @@ export function merge(local, remote) {
   out.best = { ...(remote.best || {}) };
   for (const [k, v] of Object.entries(local.best || {})) out.best[k] = Math.max(v, out.best[k] || 0);
   out.dailyDone = (local.dailyDone || '') > (remote.dailyDone || '') ? local.dailyDone : remote.dailyDone || local.dailyDone;
+  out.evoBest = Math.max(local.evoBest || 0, remote.evoBest || 0);
   out.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
   out.settings = { ...local.settings, name: local.settings?.name || remote.name || '' };
   return out;

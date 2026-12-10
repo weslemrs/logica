@@ -30,6 +30,7 @@ export function defaults() {
     best: {},      // "p:dur" -> acertos
     dailyDone: null,
     updatedAt: 0,
+    evoBest: 0,
   };
 }
 
@@ -64,6 +65,7 @@ export function applySession(state, run) {
   for (const a of run.answers) {
     if (run.mode === 'review') continue;
     const pill = s.pillars[a.ref.p];
+    if (!pill) continue; // Evolução não mexe nos níveis
     const l = a.ref.l;
     const before = pill.progress[l] || 0;
     const after = Math.max(0, Math.min(100, before + (a.ok ? PTS_RIGHT : -PTS_WRONG)));
@@ -97,16 +99,18 @@ export function applySession(state, run) {
     else s.streak = { count: 1, last: today };
   }
   if (run.mode === 'daily') s.dailyDone = today;
+  if (run.evo) s.evoBest = Math.max(s.evoBest || 0, run.evo.max);
 
   // recorde
-  const bestKey = `${run.mode === 'daily' ? 'daily' : run.p}:${run.duration}`;
-  const record = run.mode !== 'review' && correct > 0 && correct > (s.best[bestKey] || 0);
-  if (record) s.best[bestKey] = correct;
+  const bestKey = `${run.mode === 'daily' ? 'daily' : run.mode === 'evo' ? 'evo' : run.p}:${run.duration}`;
+  const score = run.evo ? run.evo.max : correct;
+  const record = run.mode !== 'review' && score > (run.evo ? 1 : 0) && score > (s.best[bestKey] || 0);
+  if (record) s.best[bestKey] = score;
 
   const times = run.answers.map((a) => a.ms);
   const avgMs = times.length ? times.reduce((x, y) => x + y, 0) / times.length : 0;
   s.updatedAt = Date.now();
-  s.history.push({ id: Math.random().toString(36).slice(2, 10), date: today, p: run.mode === 'daily' ? 'mix' : run.p, correct, wrong, dur: run.duration, avgMs: Math.round(avgMs) });
+  s.history.push({ id: Math.random().toString(36).slice(2, 10), date: today, p: run.mode === 'daily' ? 'mix' : run.mode === 'evo' ? 'evo' : run.p, correct, wrong, dur: run.duration, avgMs: Math.round(avgMs) });
   s.history = s.history.slice(-400);
 
   return { state: s, info: { correct, wrong, xp, record, avgMs, unlocked } };

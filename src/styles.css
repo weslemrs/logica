@@ -175,7 +175,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .node.cur .dot { background: var(--acc); color: #fff; box-shadow: 0 0 0 6px var(--acc-bg); }
 [data-theme='dark'] .node.cur .dot { color: #000; }
 .node .card { flex: 1; padding: 14px 16px; border-radius: 18px; }
-.node.locked .card { opacity: .55; }
+.node.open .dot { background: var(--fill); color: var(--acc); }
 
 /* Results */
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -207,3 +207,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12); border: 0; }
 .slider:disabled { opacity: .35; }
 .opt.gone { opacity: .3; pointer-events: none; }
+
+.evo-dots { display: flex; gap: 6px; }
+.evo-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill2); transition: background .2s, transform .2s; }
+.evo-dots i.on { background: var(--acc); transform: scale(1.15); }
+.evo-toast { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; animation: pop .45s cubic-bezier(.2,0,0,1); }
+.evo-toast.up { background: var(--green-bg); color: var(--green); }
+.evo-toast.down { background: var(--red-bg); color: var(--red); }
