@@ -23,7 +23,16 @@ export default function Review({ state, items, back, start }) {
             <Icon name="refresh" size={18} />Refazer {Math.min(list.length, 30)} {list.length === 1 ? 'questão' : 'questões'}
           </button>
           <div className="small muted" style={{ marginTop: -14 }}>Acertou na revisão? A questão sai da lista.</div>
-          <div className="list">
+          <ErrorList list={list} />
+        </>
+      )}
+    </main>
+  );
+}
+
+export function ErrorList({ list }) {
+  return (
+    <div className="list">
             {list.map((e, i) => {
               const q = generate(e.ref.p, e.ref.l, e.ref.d, e.ref.s);
               return (
@@ -31,7 +40,7 @@ export default function Review({ state, items, back, start }) {
                   <span className="tag">{PILLARS[e.ref.p].name} · Nível {e.ref.l}</span>
                   <div className="err-q tnum">{q.kind === 'memory' ? `Memória: ${q.prompt}` : q.prompt}{q.ask && q.ask !== '= ?' && q.kind !== 'memory' ? `   (${q.ask})` : ''}</div>
                   <div className="small">
-                    <span style={{ color: 'var(--red)' }}>Você: {e.given}</span>
+                    <span style={{ color: 'var(--red)' }}>Você: {e.given === '⏱' ? 'tempo esgotado' : e.given}</span>
                     <span className="muted"> · </span>
                     <span style={{ color: 'var(--green)', fontWeight: 600 }}>Certo: {q.kind === 'choice' ? q.answer : showAnswer(q)}</span>
                   </div>
@@ -39,9 +48,6 @@ export default function Review({ state, items, back, start }) {
                 </div>
               );
             })}
-          </div>
-        </>
-      )}
-    </main>
+    </div>
   );
 }

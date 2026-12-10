@@ -91,7 +91,7 @@ export default function App() {
     case 'session': return <Session key={JSON.stringify(route.cfg)} state={state} cfg={route.cfg} onFinish={finish} />;
     case 'result': screen = <Result state={state} run={route.run} info={route.info}
       onContinue={() => go(route.run.mode === 'level' ? { name: 'map', p: route.run.p } : { name: lastTab })}
-      onReview={() => go({ name: 'review', items: route.run.answers.filter((a) => !a.ok), from: route })}
+      onReview={() => start({ mode: 'review', items: route.run.answers.filter((a) => !a.ok), duration: 0, seed: randomSeed() })}
       onAgain={() => start({ ...route.run.cfg, seed: randomSeed() })} />; break;
     case 'review': screen = <Review state={state} items={route.items} back={() => setRoute(route.from || { name: 'progress' })} start={start} />; break;
     default: screen = null;

@@ -3,6 +3,7 @@ import Icon from '../icons.jsx';
 import WeekChart from '../components/WeekChart.jsx';
 import { accOf } from '../components/StartSheet.jsx';
 import { br } from '../format.js';
+import { ErrorList } from './Review.jsx';
 
 export default function Result({ state, run, info, onContinue, onReview, onAgain }) {
   const total = info.correct + info.wrong;
@@ -38,6 +39,13 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
         </div>
       ))}
 
+      {info.wrong > 0 && (
+        <section>
+          <div className="section-label">Respostas que você errou ({info.wrong})</div>
+          <ErrorList list={run.answers.filter((a) => !a.ok)} />
+        </section>
+      )}
+
       <section className="card">
         <div className="between" style={{ marginBottom: 14 }}>
           <span style={{ fontWeight: 600 }}>Acertos nos últimos 7 dias</span>
@@ -50,7 +58,7 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
         <div className="grid2">
           <button className="btn secondary press" onClick={onAgain}><Icon name="refresh" size={18} />De novo</button>
           <button className="btn secondary press" onClick={onReview} disabled={!info.wrong} style={{ opacity: info.wrong ? 1 : .4 }}>
-            Revisar erros{info.wrong ? ` (${info.wrong})` : ''}
+            <Icon name="bolt" size={18} />Refazer erros
           </button>
         </div>
       </footer>
