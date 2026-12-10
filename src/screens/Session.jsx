@@ -46,6 +46,11 @@ export default function Session({ state, cfg, onFinish }) {
   const [picked, setPicked] = useState(null);
   const [memShow, setMemShow] = useState(false);
   const [correct, setCorrect] = useState(0);
+  const [gone, setGone] = useState([]);        // alternativas já erradas nesta questão
+  const [timeUp, setTimeUp] = useState(false);
+  const timeUpRef = useRef(false);
+  const mistake = useRef(null);               // errou ao menos uma vez nesta questão
+  const qTimer = useRef(performance.now());    // início do relógio da questão
   const answers = useRef([]);
   const t0 = useRef(performance.now());
   const qStart = useRef(performance.now());
@@ -57,7 +62,7 @@ export default function Session({ state, cfg, onFinish }) {
     if (done.current) return;
     done.current = true;
     if (answers.current.length) feedback('finish', { ...settings, haptics: false });
-    onFinish({ mode: cfg.mode, p: cfg.p, level: cfg.level, duration: cfg.duration, cfg, answers: answers.current, elapsed: performance.now() - t0.current });
+    onFinish({ mode: cfg.mode, p: cfg.p, level: cfg.level, duration: cfg.duration, cfg, answers: answers.current, timeUp: timeUpRef.current, elapsed: performance.now() - t0.current });
   }, [cfg, onFinish, settings]);
 
   // relógio
@@ -67,14 +72,15 @@ export default function Session({ state, cfg, onFinish }) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
-  const remaining = timed ? Math.max(0, cfg.duration * 1000 - (now - t0.current)) : 0;
-  useEffect(() => { if (timed && remaining <= 0) finish(); }, [timed, remaining, finish]);
+  // relógio por questão: pausa durante a memorização e enquanto mostra o acerto
+  const frozen = memShow || status === 'ok';
+  const remaining = timed ? (frozen ? cfg.duration * 1000 : Math.max(0, cfg.duration * 1000 - (now - qTimer.current))) : 0;
 
   // fase de memorização
   useEffect(() => {
     if (q.kind !== 'memory') return;
     setMemShow(true);
-    const t = setTimeout(() => { setMemShow(false); qStart.current = performance.now(); }, q.showMs);
+    const t = setTimeout(() => { setMemShow(false); qStart.current = performance.now(); qTimer.current = performance.now(); }, q.showMs);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -85,24 +91,48 @@ export default function Session({ state, cfg, onFinish }) {
     idxRef.current = i;
     setIdx(i);
     setQ(makeQ(i));
-    setInput(''); setStatus(null); setPicked(null);
+    setInput(''); setStatus(null); setPicked(null); setGone([]);
+    mistake.current = null;
     qStart.current = performance.now();
+    qTimer.current = performance.now();
   }, [total, finish, makeQ]);
 
+  // tempo esgotado: registra como erro, mostra a resposta e encerra
+  useEffect(() => {
+    if (!timed || frozen || timeUp || done.current || remaining > 0) return;
+    setTimeUp(true); timeUpRef.current = true;
+    answers.current.push({ ref: q.ref, ok: false, given: input ? showInput(input) : '⏱', ms: Math.round(performance.now() - qStart.current) });
+    feedback('error', settings);
+    setStatus('bad');
+    setTimeout(finish, 1600); // sem cleanup: o efeito re-roda a cada quadro
+  }, [timed, frozen, timeUp, remaining, q, input, settings, finish]);
+
+  // modo com tempo: errar não pula a questão; tenta de novo enquanto houver tempo
+  const miss = (given) => {
+    if (!mistake.current) mistake.current = given || '—';
+    feedback('error', settings);
+    setStatus('miss');
+    setTimeout(() => { if (!done.current) { setStatus((st) => (st === 'miss' ? null : st)); setInput(''); } }, 450);
+  };
+
   const record = (ok, given) => {
+    if (timed && !ok) { miss(given); return; }
+    if (timed && mistake.current) { ok = false; given = mistake.current; } // acertou depois de errar: vai para revisão
     answers.current.push({ ref: q.ref, ok, given, ms: Math.round(performance.now() - qStart.current) });
     const k = `${q.ref.p}-${q.ref.l}`;
     delta.current[k] = (delta.current[k] || 0) + (ok ? 4 : -1);
-    if (ok) setCorrect((c) => c + 1);
-    feedback(ok ? 'success' : 'error', settings);
-    setStatus(ok ? 'ok' : 'bad');
-    setTimeout(next, ok ? 280 : 1400);
+    const solved = ok || timed;
+    if (solved) setCorrect((c) => c + 1);
+    feedback(solved ? 'success' : 'error', settings);
+    setStatus(solved ? 'ok' : 'bad');
+    setTimeout(next, solved ? 280 : 1400);
   };
 
   const press = (k) => {
-    if (status || memShow || done.current) return;
+    if ((status && status !== 'miss') || memShow || done.current || timeUp) return;
+    if (status === 'miss' && k !== 'del') { setStatus(null); }
     if (k === 'ok') { if (input === '' || input === '-') record(false, '—'); else record(matches(q, input), showInput(input)); return; }
-    let v = input;
+    let v = status === 'miss' ? '' : input;
     if (k === 'del') v = v.slice(0, -1);
     else if (k === '-') v = v.startsWith('-') ? v.slice(1) : '-' + v;
     else if (k === ',') { if (!v.includes(',')) v = (v === '' || v === '-' ? v + '0' : v) + ','; }
@@ -113,8 +143,9 @@ export default function Session({ state, cfg, onFinish }) {
   };
 
   const pick = (c) => {
-    if (status || done.current) return;
+    if ((status && status !== 'miss') || done.current || timeUp || gone.includes(c)) return;
     setPicked(c);
+    if (timed && c !== q.answer) { setGone((g) => [...g, c]); }
     record(c === q.answer, c);
   };
 
@@ -141,6 +172,7 @@ export default function Session({ state, cfg, onFinish }) {
   const acc = accOf(q.ref.p);
   const secs = Math.ceil(remaining / 1000);
   const ringLabel = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}s`;
+  const shownStatus = status === 'miss' ? 'bad' : status;
   const isChoice = q.kind === 'choice';
 
   let prompt;
@@ -172,16 +204,19 @@ export default function Session({ state, cfg, onFinish }) {
         {isChoice ? (
           <div className="opts">
             {q.choices.map((c) => {
-              const cls = status ? (c === q.answer ? ' ok' : c === picked ? ' bad' : ' dim') : '';
+              const final = status === 'ok' || status === 'bad';
+              const cls = final ? (c === q.answer ? ' ok' : c === picked ? ' bad' : ' dim')
+                : gone.includes(c) ? ' gone' + (status === 'miss' && c === picked ? ' bad' : '') : '';
               return <button key={c} className={'opt tnum' + cls} onClick={() => pick(c)}>{c}</button>;
             })}
           </div>
         ) : (
-          <div className={'answer tnum' + (input === '' ? ' empty' : '') + (status ? ' ' + status : '')}>
+          <div className={'answer tnum' + (input === '' ? ' empty' : '') + (shownStatus ? ' ' + shownStatus : '')}>
             {input === '' ? '?' : showInput(input)}{input !== '' && q.unit ? q.unit : ''}
           </div>
         )}
         <div className="reveal">
+          {status === 'bad' && timeUp && <span style={{ display: 'block', color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>Tempo esgotado</span>}
           {status === 'bad' && <>Resposta: <b>{isChoice ? q.answer : showAnswer(q)}</b>{q.explain ? ` · ${q.explain}` : ''}</>}
         </div>
       </main>
@@ -202,7 +237,7 @@ export default function Session({ state, cfg, onFinish }) {
           </div>
         </section>
       )}
-      {isChoice && <div className="ex-foot">{timed ? 'Toque na resposta certa' : `Questão ${Math.min(idx + 1, total)} de ${total}`}</div>}
+      {isChoice && <div className="ex-foot">{timed ? `${correct} ${correct === 1 ? 'acerto' : 'acertos'} seguidos` : `Questão ${Math.min(idx + 1, total)} de ${total}`}</div>}
     </div>
   );
 }

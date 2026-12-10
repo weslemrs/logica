@@ -1,5 +1,5 @@
 import { PILLARS, ORDER } from '../gen/index.js';
-import { streakAlive, DURATIONS } from '../store.js';
+import { streakAlive, effDuration, fmtTime } from '../store.js';
 import { dayKey } from '../rng.js';
 import Icon from '../icons.jsx';
 import { accOf } from '../components/StartSheet.jsx';
@@ -19,7 +19,8 @@ export default function Home({ state, go, openSheet }) {
   const weekday = wd.charAt(0).toUpperCase() + wd.slice(1);
   const streak = streakAlive(state.streak);
   const doneToday = state.dailyDone === dayKey();
-  const dur = DURATIONS.find((d) => d.s === state.settings.duration)?.label || '';
+  const d = effDuration(state.settings);
+  const dur = d ? `${fmtTime(d)} por questão` : 'tempo livre';
   const name = state.settings.name?.trim();
 
   return (
@@ -37,8 +38,8 @@ export default function Home({ state, go, openSheet }) {
 
       <section className="card acc-blue" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
-          <div className="small" style={{ color: 'var(--blue)', fontWeight: 600 }}>{doneToday ? 'Feito hoje ✓' : 'Desafio do dia'}</div>
-          <h2 className="h2" style={{ marginTop: 4 }}>Treino do dia{dur ? ` · ${dur}` : ''}</h2>
+          <div className="small" style={{ color: 'var(--blue)', fontWeight: 600 }}>{doneToday ? 'Feito hoje ✓' : 'Desafio do dia'} · {dur}</div>
+          <h2 className="h2" style={{ marginTop: 4 }}>Treino do dia</h2>
           <p className="body muted" style={{ margin: '6px 0 0' }}>
             Cálculo, dia a dia, trigonometria e lógica no seu nível. As questões são as mesmas o dia todo.
           </p>

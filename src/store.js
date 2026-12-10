@@ -6,17 +6,22 @@ export const LEVELS = 5;
 export const PTS_RIGHT = 4;
 export const PTS_WRONG = 1;
 
-export const DURATIONS = [
-  { s: 30, label: '30s' }, { s: 60, label: '1 min' }, { s: 120, label: '2 min' },
-  { s: 180, label: '3 min' }, { s: 300, label: '5 min' }, { s: 600, label: '10 min' }, { s: 0, label: 'Livre' },
-];
+// Tempo por questão: 1 s a 2 min, ou livre (sem relógio)
+export const QTIME_MIN = 1;
+export const QTIME_MAX = 120;
+export const effDuration = (st) => (st.free ? 0 : st.qtime || 10);
+export function fmtTime(s) {
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m} min ${r} s` : `${m} min`;
+}
 export const FREE_COUNT = 10; // questões no modo sem tempo
 
 export function defaults() {
   const pillars = {};
   for (const p of ORDER) pillars[p] = { level: 1, progress: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
   return {
-    settings: { theme: 'auto', sound: false, haptics: true, duration: 60, name: 'Wes' },
+    settings: { theme: 'auto', sound: false, haptics: true, qtime: 10, free: false, name: 'Wes' },
     pillars,
     xp: 0,
     streak: { count: 0, last: null },

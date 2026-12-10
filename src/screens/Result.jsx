@@ -7,7 +7,9 @@ import { br } from '../format.js';
 export default function Result({ state, run, info, onContinue, onReview, onAgain }) {
   const total = info.correct + info.wrong;
   const pct = total ? Math.round((info.correct / total) * 100) : 0;
-  const title = pct >= 90 ? 'Excelente!' : pct >= 70 ? 'Muito bem' : pct >= 40 ? 'Bom treino' : 'Continue praticando';
+  const timed = run.duration > 0;
+  const solved = total - (run.timeUp ? 1 : 0);
+  const title = timed ? (solved >= 20 ? 'Excelente!' : solved >= 10 ? 'Muito bem' : solved >= 4 ? 'Bom treino' : 'Continue praticando') : pct >= 90 ? 'Excelente!' : pct >= 70 ? 'Muito bem' : pct >= 40 ? 'Bom treino' : 'Continue praticando';
   const sub = run.mode === 'daily' ? 'Treino do dia' : run.mode === 'review' ? 'Revisão de erros' : `${PILLARS[run.p].name} · Nível ${run.level}`;
   return (
     <main className={'screen ' + accOf(run.mode === 'level' ? run.p : null)} style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
@@ -17,11 +19,13 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
         </div>
         {info.record && <span className="badge"><Icon name="trophy" size={16} />Novo recorde</span>}
         <h1 className="h1">{title}</h1>
-        <div className="small muted">{sub}</div>
+        <div className="small muted">{sub}{timed ? ` · ${run.duration} s por questão` : ''}{run.timeUp ? ' · tempo esgotado' : ''}</div>
       </header>
 
       <section className="stats">
-        <div className="card stat"><b className="tnum">{pct}%</b><span>acertos ({info.correct}/{total})</span></div>
+        {timed
+          ? <div className="card stat"><b className="tnum">{solved}</b><span>resolvidas ({info.correct} de primeira)</span></div>
+          : <div className="card stat"><b className="tnum">{pct}%</b><span>acertos ({info.correct}/{total})</span></div>}
         <div className="card stat"><b className="tnum">{br(info.avgMs / 1000, 1)} s</b><span>por questão</span></div>
         <div className="card stat"><b className="tnum" style={{ color: 'var(--acc)' }}>+{info.xp}</b><span>XP</span></div>
       </section>

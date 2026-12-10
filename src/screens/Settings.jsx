@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DURATIONS, defaults } from '../store.js';
+import { defaults } from '../store.js';
+import TimePicker from '../components/TimePicker.jsx';
 import Icon from '../icons.jsx';
 import { haptic } from '../feedback.js';
 import Account from '../components/Account.jsx';
@@ -60,14 +61,9 @@ export default function Settings({ state, setSettings, reset, user, sync, doSync
       </section>
 
       <section>
-        <div className="section-label">Duração padrão do treino</div>
+        <div className="section-label">Tempo padrão</div>
         <div className="card" style={{ padding: 16 }}>
-          <div className="chips">
-            {DURATIONS.map((d) => (
-              <button key={d.s} className={'chip press tnum' + (s.duration === d.s ? ' on' : '')} onClick={() => setSettings({ duration: d.s })}>{d.label}</button>
-            ))}
-          </div>
-          <div className="small muted" style={{ marginTop: 10 }}>Você também pode trocar antes de cada treino.</div>
+          <TimePicker settings={s} setSettings={setSettings} />
         </div>
       </section>
 
@@ -95,7 +91,7 @@ export default function Settings({ state, setSettings, reset, user, sync, doSync
             {confirm ? 'Toque de novo para apagar tudo' : 'Zerar progresso'}
           </button>
         </div>
-        <p className="small muted" style={{ margin: '8px 4px 0' }}>{user ? 'Zerar apaga também o progresso da nuvem.' : 'Sem conta, o progresso fica salvo só neste aparelho.'} Lógica v1.1</p>
+        <p className="small muted" style={{ margin: '8px 4px 0' }}>{user ? 'Zerar apaga também o progresso da nuvem.' : 'Sem conta, o progresso fica salvo só neste aparelho.'} Lógica v1.2</p>
       </section>
     </main>
   );

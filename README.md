@@ -18,7 +18,7 @@
   - Matemática do Dia a Dia: porcentagem → descontos → compra e venda → juros → investimentos/parcelado
   - Trigonometria: valores notáveis → graus/radianos → círculo → triângulo retângulo → lei dos cossenos
   - Lógica e Memória: sequências → padrões → memória de sequência → Stroop → operador misterioso
-- **Tempo escolhido por você**: 30s, 1, 2, 3, 5, 10 min ou Livre (10 questões sem relógio). Escolhe antes de cada treino; o padrão fica em Ajustes.
+- **Tempo por questão** numa barra deslizante (1 s a 2 min): acertou, o relógio renova; errou, tenta de novo enquanto houver tempo; se o tempo acaba, o treino termina. Ou **Tempo livre** (10 questões sem relógio).
 - **Treino do dia**: mistura os 4 módulos no seu nível; as questões são as mesmas o dia todo (seed da data).
 - Questões geradas no aparelho (infinitas), resultado com recorde, gráfico da semana, revisão de erros (refazer remove da lista).
 - Temas Claro / Escuro (preto OLED) / Automático, vibração leve (iOS 18+) e sons opcionais.
