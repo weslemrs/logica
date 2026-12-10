@@ -1,6 +1,16 @@
-# Lógica — app de treino (PWA)
+# Lógica
 
-App em React que roda no iPhone como se fosse nativo (Safari > Compartilhar > Adicionar à Tela de Início) e funciona offline.
+**Treino diário de cálculo mental, trigonometria, matemática do dia a dia e lógica**, feito como PWA para rodar no iPhone como app nativo, inclusive offline.
+
+🔗 **App:** https://weslemrs.github.io/logica/
+
+## Destaques técnicos
+- **React 19 + Vite**, sem framework de UI: CSS próprio com tema claro/escuro (preto OLED) inspirado no visual da Apple.
+- **Questões geradas proceduralmente** no aparelho: cada modelo gera a resposta primeiro e monta a pergunta a partir dela, com RNG com *seed* (o desafio do dia usa a data como seed; erros são salvos como modelo + seed e reconstruídos na revisão).
+- **20 níveis** em 4 módulos, com dificuldade ajustada por parâmetros conforme o desempenho.
+- **PWA offline** com service worker próprio.
+- **Sincronização entre aparelhos** com Supabase (Auth + Postgres com Row Level Security) e *merge* sem perda de dados entre dispositivos.
+- **Deploy contínuo** no GitHub Pages via GitHub Actions.
 
 ## O que tem
 - **4 módulos, 5 níveis cada** (100 pontos liberam o próximo nível; acerto +4, erro −1). Dentro do nível a dificuldade sobe sozinha conforme os pontos.
@@ -21,17 +31,14 @@ App em React que roda no iPhone como se fosse nativo (Safari > Compartilhar > Ad
 - Plano grátis: o projeto pausa após ~7 dias sem uso. Se pausar, reative em supabase.com/dashboard (o progresso local não se perde).
 - Depois de publicar o app, coloque o link em Supabase > Authentication > URL Configuration > Site URL, para o link de confirmação de e-mail voltar para o app.
 
-## Pastas
-- `dist/` → app pronto (é isso que vai para a internet)
-- `src/` → código-fonte (`src/gen/` = geradores de questões)
+## Estrutura
+- `src/gen/` → geradores de questões (um arquivo por módulo)
+- `src/screens/` → telas · `src/sync.js` → sincronização · `src/store.js` → progresso e níveis
 
-## Colocar no iPhone (sem instalar nada no PC)
-1. Abra https://app.netlify.com/drop no computador e entre com uma conta grátis.
-2. Arraste a pasta `dist` para a página. Em segundos sai um link `https://algo.netlify.app`.
-3. No iPhone, abra esse link no **Safari** → botão Compartilhar → **Adicionar à Tela de Início**.
-4. Abra pelo ícone. Depois da primeira abertura funciona offline.
+## Instalar no iPhone
+Abra https://weslemrs.github.io/logica/ no **Safari** → Compartilhar → **Adicionar à Tela de Início**.
 
-Para atualizar: gere um novo `dist` e arraste de novo no mesmo site (Netlify > Deploys).
+Cada `git push` na `main` publica uma nova versão automaticamente.
 
 ## Mexer no código (precisa do Node.js)
 ```
