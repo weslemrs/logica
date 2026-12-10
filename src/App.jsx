@@ -10,6 +10,7 @@ import Progress from './screens/Progress.jsx';
 import Settings from './screens/Settings.jsx';
 import LevelMap from './screens/LevelMap.jsx';
 import Session from './screens/Session.jsx';
+import MemoryGame from './screens/MemoryGame.jsx';
 import Result from './screens/Result.jsx';
 import Review from './screens/Review.jsx';
 
@@ -87,10 +88,11 @@ export default function App() {
     case 'progress': screen = <Progress state={state} go={go} />; break;
     case 'settings': screen = <Settings state={state} setSettings={setSettings} user={user} sync={sync} doSync={doSync}
       reset={(s) => { const ns = { ...s, updatedAt: Date.now() }; setState(ns); if (user) push(ns).catch(() => {}); }} />; break;
-    case 'map': screen = <LevelMap state={state} p={route.p} back={() => go({ name: lastTab })} openSheet={setSheet} />; break;
-    case 'session': return <Session key={JSON.stringify(route.cfg)} state={state} cfg={route.cfg} onFinish={finish} />;
+    case 'map': screen = <LevelMap state={state} p={route.p} back={() => go({ name: lastTab })} openSheet={setSheet} start={start} />; break;
+    case 'session': if (route.cfg.mode === 'mem') return <MemoryGame key={JSON.stringify(route.cfg)} state={state} cfg={route.cfg} onFinish={finish} />;
+      return <Session key={JSON.stringify(route.cfg)} state={state} cfg={route.cfg} onFinish={finish} />;
     case 'result': screen = <Result state={state} run={route.run} info={route.info}
-      onContinue={() => go(route.run.mode === 'level' ? { name: 'map', p: route.run.p } : { name: lastTab })}
+      onContinue={() => go(route.run.mode === 'level' || route.run.mode === 'mem' ? { name: 'map', p: route.run.p } : { name: lastTab })}
       onReview={() => start({ mode: 'review', items: route.run.answers.filter((a) => !a.ok), duration: 0, seed: randomSeed() })}
       onAgain={() => start({ ...route.run.cfg, seed: randomSeed() })} />; break;
     case 'review': screen = <Review state={state} items={route.items} back={() => setRoute(route.from || { name: 'progress' })} start={start} />; break;

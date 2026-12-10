@@ -214,3 +214,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .evo-toast { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; animation: pop .45s cubic-bezier(.2,0,0,1); }
 .evo-toast.up { background: var(--green-bg); color: var(--green); }
 .evo-toast.down { background: var(--red-bg); color: var(--red); }
+
+/* Sequência adaptativa */
+.mem-progress { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 280px; }
+.mem-progress i { width: 8px; height: 8px; border-radius: 50%; background: var(--fill2); transition: background .15s; }
+.mem-progress i.on { background: var(--acc); }
+.mem-digit { min-height: 64px; display: grid; place-items: center; }
+.pop-in { display: inline-block; animation: pop .35s cubic-bezier(.2,0,0,1); font-size: clamp(56px, 18vw, 84px); font-weight: 200; }
+.good { color: var(--green) !important; }
+.badc { color: var(--red) !important; }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 340px; }
+.pad { aspect-ratio: 1; border-radius: 28px; background: var(--c); opacity: .28; transition: opacity .12s, transform .12s, box-shadow .12s; }
+.pad.lit { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 25%, transparent), 0 10px 30px color-mix(in srgb, var(--c) 45%, transparent); }
+.pad:active { opacity: .8; }

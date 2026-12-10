@@ -85,7 +85,7 @@ export function applySession(state, run) {
   if (run.mode === 'review') {
     const fixed = new Set(run.answers.filter((a) => a.ok).map((a) => keyOf(a.ref)));
     s.errors = s.errors.filter((e) => !fixed.has(keyOf(e.ref)));
-  } else {
+  } else if (run.mode !== 'mem') {
     const have = new Set(s.errors.map((e) => keyOf(e.ref)));
     for (const a of run.answers) if (!a.ok && !have.has(keyOf(a.ref))) s.errors.unshift({ ref: a.ref, given: a.given, date: today });
     s.errors = s.errors.slice(0, 150);
@@ -102,8 +102,8 @@ export function applySession(state, run) {
   if (run.evo) s.evoBest = Math.max(s.evoBest || 0, run.evo.max);
 
   // recorde
-  const bestKey = `${run.mode === 'daily' ? 'daily' : run.mode === 'evo' ? 'evo' : run.p}:${run.duration}`;
-  const score = run.evo ? run.evo.max : correct;
+  const bestKey = run.mem ? `mem-${run.mem.variant}` : `${run.mode === 'daily' ? 'daily' : run.mode === 'evo' ? 'evo' : run.p}:${run.duration}`;
+  const score = run.mem ? run.mem.max : run.evo ? run.evo.max : correct;
   const record = run.mode !== 'review' && score > (run.evo ? 1 : 0) && score > (s.best[bestKey] || 0);
   if (record) s.best[bestKey] = score;
 

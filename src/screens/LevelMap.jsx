@@ -2,7 +2,7 @@ import { PILLARS } from '../gen/index.js';
 import Icon from '../icons.jsx';
 import { accOf } from '../components/StartSheet.jsx';
 
-export default function LevelMap({ state, p, back, openSheet }) {
+export default function LevelMap({ state, p, back, openSheet, start }) {
   const P = PILLARS[p], pill = state.pillars[p];
   return (
     <main className={'screen ' + accOf(p)}>
@@ -21,6 +21,25 @@ export default function LevelMap({ state, p, back, openSheet }) {
         </div>
         <Icon name="play" size={18} fill style={{ color: 'var(--blue)' }} />
       </section>)}
+      {p === 'logic' && (
+        <section className="card acc-purple" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="row">
+            <div className="icon-dot"><Icon name="puzzle" /></div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 17 }}>Sequência</div>
+              <div className="small muted">Acertou: +1 item · errou: repete · errou de novo: −1</div>
+            </div>
+          </div>
+          <div className="grid2">
+            <button className="btn press" style={{ height: 46, fontSize: 16 }} onClick={() => start({ mode: 'mem', variant: 'num', p: 'logic', duration: 0 })}>
+              Números{state.best['mem-num'] ? ` · ${state.best['mem-num']}` : ''}
+            </button>
+            <button className="btn press" style={{ height: 46, fontSize: 16 }} onClick={() => start({ mode: 'mem', variant: 'color', p: 'logic', duration: 0 })}>
+              Cores{state.best['mem-color'] ? ` · ${state.best['mem-color']}` : ''}
+            </button>
+          </div>
+        </section>
+      )}
       <div className="path">
         {P.levels.map((lv, i) => {
           const n = i + 1;

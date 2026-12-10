@@ -1,5 +1,5 @@
 // Service worker: guarda tudo em cache para o app funcionar offline.
-const CACHE = 'logica-v5';
+const CACHE = 'logica-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -11,8 +11,8 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
   const pct = total ? Math.round((info.correct / total) * 100) : 0;
   const timed = run.duration > 0;
   const solved = total - (run.timeUp ? 1 : 0);
-  const title = run.evo ? (run.evo.max >= 12 ? 'Excelente!' : run.evo.max >= 7 ? 'Muito bem' : run.evo.max >= 3 ? 'Bom treino' : 'Continue praticando') : timed ? (solved >= 20 ? 'Excelente!' : solved >= 10 ? 'Muito bem' : solved >= 4 ? 'Bom treino' : 'Continue praticando') : pct >= 90 ? 'Excelente!' : pct >= 70 ? 'Muito bem' : pct >= 40 ? 'Bom treino' : 'Continue praticando';
-  const sub = run.mode === 'daily' ? 'Treino do dia' : run.mode === 'review' ? 'Revisão de erros' : run.mode === 'evo' ? 'Evolução' : `${PILLARS[run.p].name} · Nível ${run.level}`;
+  const title = run.mem ? (run.mem.max >= 9 ? 'Memória afiada!' : run.mem.max >= 6 ? 'Muito bem' : run.mem.max >= 4 ? 'Bom treino' : 'Continue praticando') : run.evo ? (run.evo.max >= 12 ? 'Excelente!' : run.evo.max >= 7 ? 'Muito bem' : run.evo.max >= 3 ? 'Bom treino' : 'Continue praticando') : timed ? (solved >= 20 ? 'Excelente!' : solved >= 10 ? 'Muito bem' : solved >= 4 ? 'Bom treino' : 'Continue praticando') : pct >= 90 ? 'Excelente!' : pct >= 70 ? 'Muito bem' : pct >= 40 ? 'Bom treino' : 'Continue praticando';
+  const sub = run.mem ? `Sequência de ${run.mem.variant === 'color' ? 'cores' : 'números'}` : run.mode === 'daily' ? 'Treino do dia' : run.mode === 'review' ? 'Revisão de erros' : run.mode === 'evo' ? 'Evolução' : `${PILLARS[run.p].name} · Nível ${run.level}`;
   return (
     <main className={'screen ' + accOf(run.mode === 'level' ? run.p : null)} style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
       <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', paddingTop: 12 }}>
@@ -25,12 +25,16 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
       </header>
 
       <section className="stats">
-        {run.evo
+        {run.mem
+          ? <div className="card stat"><b className="tnum">{run.mem.max || '—'}</b><span>maior sequência</span></div>
+          : run.evo
           ? <div className="card stat"><b className="tnum">{run.evo.max}<span style={{ fontSize: 14, color: 'var(--text3)' }}>/{STAGES.length}</span></b><span>fase máxima</span></div>
           : timed
           ? <div className="card stat"><b className="tnum">{solved}</b><span>resolvidas ({info.correct} de primeira)</span></div>
           : <div className="card stat"><b className="tnum">{pct}%</b><span>acertos ({info.correct}/{total})</span></div>}
-        <div className="card stat"><b className="tnum">{br(info.avgMs / 1000, 1)} s</b><span>por questão</span></div>
+        {run.mem
+          ? <div className="card stat"><b className="tnum">{info.correct}/{total}</b><span>rodadas certas</span></div>
+          : <div className="card stat"><b className="tnum">{br(info.avgMs / 1000, 1)} s</b><span>por questão</span></div>}
         <div className="card stat"><b className="tnum" style={{ color: 'var(--acc)' }}>+{info.xp}</b><span>XP</span></div>
       </section>
 
@@ -50,7 +54,7 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
         </div>
       ))}
 
-      {info.wrong > 0 && (
+      {info.wrong > 0 && !run.mem && (
         <section>
           <div className="section-label">Respostas que você errou ({info.wrong})</div>
           <ErrorList list={run.answers.filter((a) => !a.ok)} />
@@ -68,7 +72,7 @@ export default function Result({ state, run, info, onContinue, onReview, onAgain
         <button className="btn press" onClick={onContinue}>Continuar</button>
         <div className="grid2">
           <button className="btn secondary press" onClick={onAgain}><Icon name="refresh" size={18} />De novo</button>
-          <button className="btn secondary press" onClick={onReview} disabled={!info.wrong} style={{ opacity: info.wrong ? 1 : .4 }}>
+          <button className="btn secondary press" onClick={onReview} disabled={!info.wrong || !!run.mem} style={{ opacity: info.wrong && !run.mem ? 1 : .4 }}>
             <Icon name="bolt" size={18} />Refazer erros
           </button>
         </div>

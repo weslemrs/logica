@@ -14,6 +14,7 @@
 
 ## O que tem
 - **Modo Evolução**: 17 fases em sequência (soma/subtração de 1 a 4 algarismos → vezes/dividir → 1º grau → 2º grau → integrais). 3 acertos seguidos sobem uma fase, 1 erro desce uma.
+- **Sequência adaptativa** (Lógica e Memória), em modo Números ou Cores: acertou, +1 item; errou, repete o tamanho; errou de novo, −1.
 - **4 módulos, 5 níveis cada**, todos liberados. Dentro do nível a dificuldade sobe sozinha conforme os pontos (acerto +4, erro −1).
   - Cálculo Rápido: soma/subtração → multiplicação/divisão → 1º grau → 2º grau → integrais
   - Matemática do Dia a Dia: porcentagem → descontos → compra e venda → juros → investimentos/parcelado
