@@ -1,0 +1,55 @@
+import { PILLARS } from '../gen/index.js';
+import Icon from '../icons.jsx';
+import WeekChart from '../components/WeekChart.jsx';
+import { accOf } from '../components/StartSheet.jsx';
+import { br } from '../format.js';
+
+export default function Result({ state, run, info, onContinue, onReview, onAgain }) {
+  const total = info.correct + info.wrong;
+  const pct = total ? Math.round((info.correct / total) * 100) : 0;
+  const title = pct >= 90 ? 'Excelente!' : pct >= 70 ? 'Muito bem' : pct >= 40 ? 'Bom treino' : 'Continue praticando';
+  const sub = run.mode === 'daily' ? 'Treino do dia' : run.mode === 'review' ? 'Revisão de erros' : `${PILLARS[run.p].name} · Nível ${run.level}`;
+  return (
+    <main className={'screen ' + accOf(run.mode === 'level' ? run.p : null)} style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
+      <header style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center', paddingTop: 12 }}>
+        <div className="big-check" style={pct < 60 ? { background: 'var(--acc-bg)', color: 'var(--acc)' } : null}>
+          <Icon name={pct < 60 ? 'up' : 'check'} size={40} stroke={2.4} />
+        </div>
+        {info.record && <span className="badge"><Icon name="trophy" size={16} />Novo recorde</span>}
+        <h1 className="h1">{title}</h1>
+        <div className="small muted">{sub}</div>
+      </header>
+
+      <section className="stats">
+        <div className="card stat"><b className="tnum">{pct}%</b><span>acertos ({info.correct}/{total})</span></div>
+        <div className="card stat"><b className="tnum">{br(info.avgMs / 1000, 1)} s</b><span>por questão</span></div>
+        <div className="card stat"><b className="tnum" style={{ color: 'var(--acc)' }}>+{info.xp}</b><span>XP</span></div>
+      </section>
+
+      {info.unlocked.map((u) => (
+        <div key={u.p} className={'card row ' + accOf(u.p)}>
+          <div className="icon-dot"><Icon name="up" /></div>
+          <div><div style={{ fontWeight: 600 }}>Nível {u.level} desbloqueado!</div>
+            <div className="small muted">{PILLARS[u.p].name} · {PILLARS[u.p].levels[u.level - 1].title}</div></div>
+        </div>
+      ))}
+
+      <section className="card">
+        <div className="between" style={{ marginBottom: 14 }}>
+          <span style={{ fontWeight: 600 }}>Acertos nos últimos 7 dias</span>
+        </div>
+        <WeekChart history={state.history} />
+      </section>
+
+      <footer style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <button className="btn press" onClick={onContinue}>Continuar</button>
+        <div className="grid2">
+          <button className="btn secondary press" onClick={onAgain}><Icon name="refresh" size={18} />De novo</button>
+          <button className="btn secondary press" onClick={onReview} disabled={!info.wrong} style={{ opacity: info.wrong ? 1 : .4 }}>
+            Revisar erros{info.wrong ? ` (${info.wrong})` : ''}
+          </button>
+        </div>
+      </footer>
+    </main>
+  );
+}

@@ -1,0 +1,208 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { PILLARS, ORDER, generate } from '../gen/index.js';
+import { FREE_COUNT } from '../store.js';
+import { mixSeed } from '../rng.js';
+import { feedback } from '../feedback.js';
+import { MINUS } from '../format.js';
+import Icon from '../icons.jsx';
+import TimerRing from '../components/TimerRing.jsx';
+import { accOf } from '../components/StartSheet.jsx';
+
+export const showNum = (v) => (typeof v === 'number' ? (v < 0 ? MINUS : '') + String(Math.abs(v)).replace('.', ',') : String(v));
+export const showAnswer = (q) => showNum(q.answer) + (q.unit || '');
+const showInput = (s) => s.replace('-', MINUS);
+
+function matches(q, input) {
+  if (q.kind === 'memory') return input === q.answer;
+  if (input === '' || input === '-' ) return false;
+  const v = Number(input.replace(',', '.'));
+  return Number.isFinite(v) && Math.abs(v - q.answer) < 1e-9;
+}
+
+export default function Session({ state, cfg, onFinish }) {
+  const { settings } = state;
+  const timed = cfg.duration > 0;
+  const total = cfg.mode === 'review' ? cfg.items.length : timed ? Infinity : FREE_COUNT;
+
+  const delta = useRef({});
+  const diff = useCallback((p, l) => {
+    const pill = state.pillars[p];
+    if (l < pill.level) return 3;
+    const pr = (pill.progress[l] || 0) + (delta.current[`${p}-${l}`] || 0);
+    return pr < 34 ? 1 : pr < 67 ? 2 : 3;
+  }, [state.pillars]);
+
+  const makeQ = useCallback((i) => {
+    if (cfg.mode === 'review') { const r = cfg.items[i].ref; return generate(r.p, r.l, r.d, r.s); }
+    const p = cfg.mode === 'daily' ? ORDER[i % ORDER.length] : cfg.p;
+    const l = cfg.mode === 'daily' ? state.pillars[p].level : cfg.level;
+    return generate(p, l, diff(p, l), mixSeed(cfg.seed, i));
+  }, [cfg, diff, state.pillars]);
+
+  const [idx, setIdx] = useState(0);
+  const [q, setQ] = useState(() => makeQ(0));
+  const [input, setInput] = useState('');
+  const [status, setStatus] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const [memShow, setMemShow] = useState(false);
+  const [correct, setCorrect] = useState(0);
+  const answers = useRef([]);
+  const t0 = useRef(performance.now());
+  const qStart = useRef(performance.now());
+  const [now, setNow] = useState(performance.now());
+  const done = useRef(false);
+  const idxRef = useRef(0);
+
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    if (answers.current.length) feedback('finish', { ...settings, haptics: false });
+    onFinish({ mode: cfg.mode, p: cfg.p, level: cfg.level, duration: cfg.duration, cfg, answers: answers.current, elapsed: performance.now() - t0.current });
+  }, [cfg, onFinish, settings]);
+
+  // relógio
+  useEffect(() => {
+    let raf;
+    const tick = () => { setNow(performance.now()); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const remaining = timed ? Math.max(0, cfg.duration * 1000 - (now - t0.current)) : 0;
+  useEffect(() => { if (timed && remaining <= 0) finish(); }, [timed, remaining, finish]);
+
+  // fase de memorização
+  useEffect(() => {
+    if (q.kind !== 'memory') return;
+    setMemShow(true);
+    const t = setTimeout(() => { setMemShow(false); qStart.current = performance.now(); }, q.showMs);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const next = useCallback(() => {
+    if (done.current) return;
+    const i = idxRef.current + 1;
+    if (i >= total) { finish(); return; }
+    idxRef.current = i;
+    setIdx(i);
+    setQ(makeQ(i));
+    setInput(''); setStatus(null); setPicked(null);
+    qStart.current = performance.now();
+  }, [total, finish, makeQ]);
+
+  const record = (ok, given) => {
+    answers.current.push({ ref: q.ref, ok, given, ms: Math.round(performance.now() - qStart.current) });
+    const k = `${q.ref.p}-${q.ref.l}`;
+    delta.current[k] = (delta.current[k] || 0) + (ok ? 4 : -1);
+    if (ok) setCorrect((c) => c + 1);
+    feedback(ok ? 'success' : 'error', settings);
+    setStatus(ok ? 'ok' : 'bad');
+    setTimeout(next, ok ? 280 : 1400);
+  };
+
+  const press = (k) => {
+    if (status || memShow || done.current) return;
+    if (k === 'ok') { if (input === '' || input === '-') record(false, '—'); else record(matches(q, input), showInput(input)); return; }
+    let v = input;
+    if (k === 'del') v = v.slice(0, -1);
+    else if (k === '-') v = v.startsWith('-') ? v.slice(1) : '-' + v;
+    else if (k === ',') { if (!v.includes(',')) v = (v === '' || v === '-' ? v + '0' : v) + ','; }
+    else if (v.replace(/[-,]/g, '').length < 12) v += k;
+    setInput(v);
+    if (matches(q, v)) record(true, showInput(v));
+    else if (q.kind === 'memory' && v.length >= q.answer.length) record(false, v);
+  };
+
+  const pick = (c) => {
+    if (status || done.current) return;
+    setPicked(c);
+    record(c === q.answer, c);
+  };
+
+  // teclado físico (útil no computador)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (q.kind === 'choice') {
+        const i = '1234'.indexOf(e.key);
+        if (i >= 0 && q.choices[i]) pick(q.choices[i]);
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Backspace') press('del');
+      else if (e.key === 'Enter') press('ok');
+      else if (e.key === '-' && q.allowNeg) press('-');
+      else if ((e.key === ',' || e.key === '.') && q.allowDec) press(',');
+      else if (e.key === 'Escape') finish();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const P = PILLARS[q.ref.p];
+  const acc = accOf(q.ref.p);
+  const secs = Math.ceil(remaining / 1000);
+  const ringLabel = secs >= 60 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `${secs}s`;
+  const isChoice = q.kind === 'choice';
+
+  let prompt;
+  if (q.kind === 'memory') prompt = <div className="memory-box tnum">{memShow ? q.prompt : q.prompt.replace(/\d/g, '•')}</div>;
+  else if (q.style === 'text') prompt = <div className="card word">{q.prompt}</div>;
+  else if (q.style === 'lines') prompt = <div className="lines tnum">{q.prompt}</div>;
+  else if (q.style === 'stroop') prompt = <div className="stroop-word" style={{ color: q.ink }}>{q.prompt}</div>;
+  else prompt = <div className={'expr tnum' + (q.prompt.length > 13 ? ' long' : '')}>{q.prompt}</div>;
+
+  return (
+    <div className={'ex ' + acc}>
+      <header className="ex-head">
+        <div className="row" style={{ gap: 10 }}>
+          <button className="round-btn press" onClick={finish} aria-label="Encerrar"><Icon name="close" size={18} /></button>
+          <span className="small muted tnum" style={{ fontWeight: 600 }}>Acertos {correct}</span>
+        </div>
+        {timed ? <TimerRing fraction={remaining / (cfg.duration * 1000)} label={ringLabel} />
+          : <span className="small tnum" style={{ fontWeight: 600 }}>{Math.min(idx + 1, total)} / {total}</span>}
+        <span className="small muted right tnum" style={{ fontWeight: 600 }}>{cfg.mode === 'daily' ? (P.short || P.name.split(' ')[0]) : `Nível ${q.ref.l}`}</span>
+      </header>
+
+      <main className="ex-main" key={idx}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: '100%', animation: 'fadeUp .3s cubic-bezier(.2,0,0,1)' }}>
+          <span className="ex-label">{P.name}</span>
+          {prompt}
+          {q.ask && <span className="ask">{memShow ? 'Memorize…' : q.ask}</span>}
+        </div>
+
+        {isChoice ? (
+          <div className="opts">
+            {q.choices.map((c) => {
+              const cls = status ? (c === q.answer ? ' ok' : c === picked ? ' bad' : ' dim') : '';
+              return <button key={c} className={'opt tnum' + cls} onClick={() => pick(c)}>{c}</button>;
+            })}
+          </div>
+        ) : (
+          <div className={'answer tnum' + (input === '' ? ' empty' : '') + (status ? ' ' + status : '')}>
+            {input === '' ? '?' : showInput(input)}{input !== '' && q.unit ? q.unit : ''}
+          </div>
+        )}
+        <div className="reveal">
+          {status === 'bad' && <>Resposta: <b>{isChoice ? q.answer : showAnswer(q)}</b>{q.explain ? ` · ${q.explain}` : ''}</>}
+        </div>
+      </main>
+
+      {!isChoice && (
+        <section aria-label="Teclado numérico">
+          {(q.allowNeg || q.allowDec) && (
+            <div className="extra">
+              {q.allowNeg && <button className="key" onClick={() => press('-')}>±</button>}
+              {q.allowDec && <button className="key" onClick={() => press(',')}>,</button>}
+            </div>
+          )}
+          <div className="keypad">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => <button key={k} className="key tnum" onClick={() => press(k)}>{k}</button>)}
+            <button className="key fn" onClick={() => press('del')} aria-label="Apagar"><Icon name="backspace" size={26} /></button>
+            <button className="key tnum" onClick={() => press('0')}>0</button>
+            <button className="key ok" onClick={() => press('ok')} aria-label="Confirmar"><Icon name="check" size={26} stroke={2.4} /></button>
+          </div>
+        </section>
+      )}
+      {isChoice && <div className="ex-foot">{timed ? 'Toque na resposta certa' : `Questão ${Math.min(idx + 1, total)} de ${total}`}</div>}
+    </div>
+  );
+}
